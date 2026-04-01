@@ -1,0 +1,121 @@
+
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>MINI TOEIC - UNIT 1</title>
+        <link rel="stylesheet" href="assets/css/style.css">
+        <style>
+            .correct-card { background-color: #eaffea !important; border-left: 8px solid #2ecc71 !important; }
+            .wrong-card { background-color: #fff0f0 !important; border-left: 8px solid #e74c3c !important; }
+            .feedback-text { font-weight: bold; font-size: 1.1em; display: block; margin-bottom: 5px; }
+            .text-success { color: #27ae60; } .text-danger { color: #e74c3c; }
+            #timer { position: fixed; top: 20px; right: 20px; background: #e74c3c; color: #fff; 
+                     padding: 10px 20px; border-radius: 30px; font-weight: bold; z-index: 100; }
+        </style>
+    </head>
+    <body>
+        <div id="timer">--:--</div>
+        <div class="container">
+            <h1 style="text-align: center;">MINI TOEIC - UNIT 1</h1>
+            <p style="text-align: center; color: #666;">Số câu: 10 | Thời gian: 40 phút</p>
+            <div id="quiz-container"></div>
+            <div id="submit-area" style="text-align:center; margin-top:30px;">
+                <button id="btn-submit" onclick="gradeTest()" style="padding:15px 40px; font-size:1.2rem; cursor:pointer;">NỘP BÀI</button>
+            </div>
+            <div id="result-box" style="display:none; text-align:center; margin-top:20px; padding:20px; border:2px solid #27ae60;"></div>
+        </div>
+
+        <script src="assets/js/questions.js"></script>
+        <script>
+            let examData = [];
+            let userChoices = {};
+            let timeLeft = 40 * 60;
+            let finished = false;
+
+            // Logic lấy ngẫu nhiên N câu
+            function initExam() {
+                let shuffled = allQuestions.sort(() => 0.5 - Math.random());
+                examData = shuffled.slice(0, 10);
+                render();
+                startTimer();
+            }
+
+            function startTimer() {
+                const timerDisplay = document.getElementById('timer');
+                const countdown = setInterval(() => {
+                    if(finished) { clearInterval(countdown); return; }
+                    timeLeft--;
+                    let m = Math.floor(timeLeft / 60);
+                    let s = timeLeft % 60;
+                    timerDisplay.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                    if(timeLeft <= 0) { clearInterval(countdown); gradeTest(); }
+                }, 1000);
+            }
+
+            function render() {
+                const container = document.getElementById('quiz-container');
+                container.innerHTML = examData.map((q, i) => `
+                    <div class="q-card" id="card-${i}" style="margin-bottom:30px; padding:20px; border-left:5px solid #3498db; background:#fafafa;">
+                        <span class="diff-badge diff-${q.diff}">Level ${q.diff}</span>
+                        <div style="font-weight:bold;">Câu ${i+1}:</div>
+                        ${q.img !== 'None' ? `<img src="${q.img}" style="max-width:100%; margin:10px 0;">` : ''}
+                        ${q.audio !== 'None' ? `<audio controls style="width:100%; margin:10px 0;"><source src="${q.audio}" type="audio/mpeg"></audio>` : ''}
+                        <p>${q.q}</p>
+                        <div class="options" id="opts-${i}" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            ${q.options.map((opt, idx) => {
+                                let label = String.fromCharCode(65 + idx);
+                                return `<button class="opt-btn" onclick="choose(${i}, '${label}', this)" 
+                                        style="padding:10px; text-align:left; cursor:pointer;">${label}. ${opt}</button>`;
+                            }).join('')}
+                        </div>
+                        <div class="rationale" id="rat-${i}" style="display:none; margin-top:15px; padding:10px; background:#e8f4fd;"></div>
+                    </div>
+                `).join('');
+            }
+
+            function choose(qIdx, label, btn) {
+                if(finished) return;
+                userChoices[qIdx] = label;
+                btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.style.background = '#fff');
+                btn.style.background = '#3498db';
+                btn.style.color = '#fff';
+            }
+
+            function gradeTest() {
+                if(finished) return;
+                finished = true;
+                document.getElementById('btn-submit').style.display = 'none';
+                
+                let correct = 0;
+                examData.forEach((q, i) => {
+                    const card = document.getElementById(`card-${i}`);
+                    const ratBox = document.getElementById(`rat-${i}`);
+                    ratBox.style.display = 'block';
+                    
+                    if(userChoices[i] === q.ans) {
+                        correct++;
+                        card.classList.add('correct-card');
+                        ratBox.innerHTML = `<span class="feedback-text text-success">✅ Đúng rồi!</span> 💡 ${q.hint}`;
+                    } else {
+                        card.classList.add('wrong-card');
+                        ratBox.innerHTML = `<span class="feedback-text text-danger">❌ Sai rồi!</span> 💡 ${q.hint}`;
+                        const buttons = document.getElementById(`opts-${i}`).querySelectorAll('.opt-btn');
+                        buttons.forEach(b => { if(b.innerText.startsWith(q.ans)) b.style.border = '2px solid #27ae60'; });
+                    }
+                });
+
+                const resBox = document.getElementById('result-box');
+                resBox.style.display = 'block';
+                resBox.innerHTML = `<h2>Kết quả: ${Math.round(correct/examData.length*100)}đ</h2>
+                                   <p>Đúng ${correct}/${examData.length} câu.</p>
+                                   <button onclick="location.reload()">LÀM LẠI</button>`;
+                window.scrollTo(0,0);
+            }
+
+            initExam();
+        </script>
+    </body>
+    </html>
+    
